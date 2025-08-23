@@ -91,6 +91,7 @@ const CustomDropdown = ({
           className="custom-dropdown-options"
           role="listbox"
           style={{
+            position: 'relative',
             top: '100%',
             left: 0,
             right: 0,

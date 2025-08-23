@@ -832,6 +832,21 @@ body {
   }
 }
 
+@keyframes loadingPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+.loading {
+  animation: loadingPulse 1s ease-in-out infinite;
+}
+
 .custom-dropdown-option:hover {
   background: rgba(255, 255, 255, 0.1) !important;
 }
@@ -1040,6 +1055,49 @@ body {
   background: linear-gradient(135deg, #3b82f6, #2563eb, #8b5cf6) !important;
 }
 
+/* Students section header styles */
+.students-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 16px;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.students-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.save-status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Performance optimizations */
+* {
+  box-sizing: border-box;
+}
+
+/* Optimize animations and transitions */
+.animate-slide-in-up,
+.animate-glow,
+.animate-float {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
 /* Enhanced button colors */
 .btn-primary {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
@@ -1048,6 +1106,8 @@ body {
   font-weight: 600;
   transition: all 0.3s ease;
   box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .btn-primary:hover {
@@ -1128,9 +1188,9 @@ body {
   /* Global adjustments */
   * {
     box-sizing: border-box;
-  }
-  
-  body {
+}
+
+body {
     font-size: 14px;
     line-height: 1.4;
     overflow-x: hidden;
@@ -1176,7 +1236,7 @@ body {
   
   .logo-text h1 {
     font-size: 15px;
-    margin: 0;
+  margin: 0;
   }
   
   .logo-text p {
@@ -1193,6 +1253,34 @@ body {
     display: block !important;
     margin-left: auto !important;
     flex-shrink: 0 !important;
+  }
+  
+  /* Students section mobile adjustments */
+  .students-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-align: center !important;
+    margin-bottom: 16px !important;
+  }
+  
+  .students-actions {
+    flex-direction: column !important;
+    gap: 8px !important;
+    align-items: center !important;
+    width: 100% !important;
+  }
+  
+  .save-status-indicator {
+    font-size: 12px !important;
+    padding: 6px 8px !important;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  
+  .content-title {
+    font-size: 18px !important;
+    margin-bottom: 8px !important;
   }
   
   /* Main container adjustments */
@@ -1639,6 +1727,43 @@ body {
     flex-wrap: nowrap !important;
   }
   
+  /* Students section mobile adjustments */
+  .students-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-align: center !important;
+    margin-bottom: 16px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  
+  .students-actions {
+    flex-direction: column !important;
+    gap: 8px !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  
+  .save-status-indicator {
+    font-size: 12px !important;
+    padding: 6px 8px !important;
+    width: 100% !important;
+    justify-content: center !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  
+  .content-title {
+    font-size: 18px !important;
+    margin-bottom: 8px !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  
   /* Ensure text containers don't overflow */
   .student-name,
   .circle-name,
@@ -1830,6 +1955,24 @@ body {
   .student-content {
     flex-direction: column;
     gap: 16px;
+  }
+  
+  /* Students section responsive adjustments */
+  .students-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    text-align: center;
+  }
+  
+  .students-actions {
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  .save-status-indicator {
+    font-size: 13px;
+    padding: 6px 10px;
   }
   
   .fab {

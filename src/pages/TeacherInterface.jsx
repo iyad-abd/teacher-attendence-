@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Users, 
   XCircle, 
@@ -18,18 +18,46 @@ import { students, teacherCircles } from '../data/students';
 const TeacherInterface = () => {
   const [currentCircle, setCurrentCircle] = useState(teacherCircles[0]);
   const [allStudents, setAllStudents] = useState(students);
-  const [circleStudents, setCircleStudents] = useState([]);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [savedAttendance, setSavedAttendance] = useState({}); // Track saved attendance per circle
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Filter students when current circle changes
-  useEffect(() => {
-    const filteredStudents = allStudents.filter(student => student.circleId === currentCircle.id);
-    setCircleStudents(filteredStudents);
-  }, [currentCircle, allStudents]);
+  // Memoize filtered students to avoid recalculation on every render
+  const circleStudents = useMemo(() => {
+    return allStudents.filter(student => student.circleId === currentCircle.id);
+  }, [allStudents, currentCircle.id]);
 
-  // Save current circle's attendance
-  const saveAttendanceForCircle = (circleId) => {
+  // Memoize attendance stats to avoid recalculation on every render
+  const stats = useMemo(() => {
+    return {
+      present: circleStudents.filter(s => s.status === 'present').length,
+      late: circleStudents.filter(s => s.status === 'late').length,
+      absent: circleStudents.filter(s => s.status === 'absent').length,
+      excused: circleStudents.filter(s => s.status === 'excused').length
+    };
+  }, [circleStudents]);
+
+  // Memoize unsaved changes check to avoid recalculation
+  const hasUnsavedChanges = useMemo(() => {
+    const savedData = savedAttendance[currentCircle.id] || [];
+    
+    if (savedData.length === 0) {
+      return circleStudents.some(student => student.status !== 'present');
+    }
+    
+    return circleStudents.some(student => {
+      const savedStudent = savedData.find(s => s.id === student.id);
+      return !savedStudent || savedStudent.status !== student.status;
+    });
+  }, [circleStudents, savedAttendance, currentCircle.id]);
+
+  // Save current circle's attendance - memoized callback
+  const saveAttendanceForCircle = useCallback(async (circleId) => {
+    setIsLoading(true);
+    
+    // Simulate API call delay (remove this in production)
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
     const currentStudents = allStudents.filter(student => student.circleId === circleId);
     const attendanceData = currentStudents.map(student => ({
       id: student.id,
@@ -41,85 +69,40 @@ const TeacherInterface = () => {
       [circleId]: attendanceData
     }));
     
-    // Show success message
-    setAttendanceRegistered(true);
-    setTimeout(() => {
-      setAttendanceRegistered(false);
-    }, 3000);
-  };
+    setIsLoading(false);
+  }, [allStudents]);
 
-  // Check if current circle has unsaved changes
-  const hasUnsavedChanges = () => {
-    const currentStudents = allStudents.filter(student => student.circleId === currentCircle.id);
-    const savedData = savedAttendance[currentCircle.id] || [];
-    
-    if (savedData.length === 0) {
-      // If no saved data, check if any students are not "present"
-      return currentStudents.some(student => student.status !== 'present');
-    }
-    
-    // Compare current statuses with saved statuses
-    return currentStudents.some(student => {
-      const savedStudent = savedData.find(s => s.id === student.id);
-      return !savedStudent || savedStudent.status !== student.status;
-    });
-  };
-
-  // Reset attendance statuses when switching circles (only when explicitly requested)
-  const resetAttendanceForCircle = (circleId) => {
+  // Reset attendance statuses - memoized callback
+  const resetAttendanceForCircle = useCallback((circleId) => {
     setAllStudents(prev => 
       prev.map(student => 
         student.circleId === circleId 
-          ? { ...student, status: 'present' } // Reset to present
+          ? { ...student, status: 'present' }
           : student
       )
     );
-    // Clear saved attendance for this circle
+    
     setSavedAttendance(prev => {
       const newState = { ...prev };
       delete newState[circleId];
       return newState;
     });
-  };
+  }, []);
 
-  const handleStatusChange = (studentId, newStatus) => {
-    console.log('TeacherInterface: Status change requested:', studentId, newStatus);
-    
-    // Update the main students state
-    setAllStudents(prev => {
-      const updated = prev.map(student => 
+  // Handle status change - memoized callback
+  const handleStatusChange = useCallback((studentId, newStatus) => {
+    setAllStudents(prev => 
+      prev.map(student => 
         student.id === studentId 
           ? { ...student, status: newStatus }
           : student
-      );
-      return updated;
-    });
-    
-    // Update the local circle students state
-    setCircleStudents(prev => {
-      const updated = prev.map(student => 
-        student.id === studentId 
-          ? { ...student, status: newStatus }
-          : student
-      );
-      console.log('Updated students:', updated);
-      return updated;
-    });
-  };
+      )
+    );
+  }, []);
 
 
 
-  const getAttendanceStats = () => {
-    const stats = {
-      present: circleStudents.filter(s => s.status === 'present').length,
-      late: circleStudents.filter(s => s.status === 'late').length,
-      absent: circleStudents.filter(s => s.status === 'absent').length,
-      excused: circleStudents.filter(s => s.status === 'excused').length
-    };
-    return stats;
-  };
 
-  const stats = getAttendanceStats();
 
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -139,7 +122,7 @@ const TeacherInterface = () => {
 
           {/* Mobile Menu Button */}
           <button
-            onClick={() => setShowMobileMenu(!showMobileMenu)}
+            onClick={useCallback(() => setShowMobileMenu(prev => !prev), [])}
             className="mobile-menu-btn"
             style={{
               padding: '8px',
@@ -232,43 +215,36 @@ const TeacherInterface = () => {
 
           {/* Students List */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <div className="students-header">
               <h3 className="content-title">Students</h3>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <div className="students-actions">
                 {/* Save Status Indicator */}
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '8px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  background: hasUnsavedChanges() ? 'rgba(239, 68, 68, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-                  border: `1px solid ${hasUnsavedChanges() ? 'rgba(239, 68, 68, 0.5)' : 'rgba(34, 197, 94, 0.5)'}`,
-                  color: hasUnsavedChanges() ? '#ef4444' : '#22c55e',
-                  fontSize: '14px',
-                  fontWeight: '500'
+                <div className="save-status-indicator" style={{ 
+                  background: isLoading ? 'rgba(59, 130, 246, 0.2)' : (hasUnsavedChanges ? 'rgba(239, 68, 68, 0.2)' : 'rgba(34, 197, 94, 0.2)'),
+                  border: `1px solid ${isLoading ? 'rgba(59, 130, 246, 0.5)' : (hasUnsavedChanges ? 'rgba(239, 68, 68, 0.5)' : 'rgba(34, 197, 94, 0.5)')}`,
+                  color: isLoading ? '#3b82f6' : (hasUnsavedChanges ? '#ef4444' : '#22c55e')
                 }}>
                   <div style={{
                     width: '8px',
                     height: '8px',
                     borderRadius: '50%',
-                    background: hasUnsavedChanges() ? '#ef4444' : '#22c55e',
-                    animation: hasUnsavedChanges() ? 'pulse 2s infinite' : 'none'
+                    background: isLoading ? '#3b82f6' : (hasUnsavedChanges ? '#ef4444' : '#22c55e'),
+                    animation: isLoading ? 'pulse 1s infinite' : (hasUnsavedChanges ? 'pulse 2s infinite' : 'none')
                   }}></div>
-                  {hasUnsavedChanges() ? 'Unsaved Changes' : 'All Saved'}
+                  {isLoading ? 'Saving...' : (hasUnsavedChanges ? 'Unsaved Changes' : 'All Saved')}
                 </div>
                 
                 <Button
                   onClick={() => saveAttendanceForCircle(currentCircle.id)}
                   variant="success"
                   size="small"
-                  disabled={!hasUnsavedChanges()}
+                  disabled={!hasUnsavedChanges || isLoading}
                   style={{
-                    opacity: hasUnsavedChanges() ? 1 : 0.6,
-                    cursor: hasUnsavedChanges() ? 'pointer' : 'not-allowed'
+                    opacity: hasUnsavedChanges && !isLoading ? 1 : 0.6,
+                    cursor: hasUnsavedChanges && !isLoading ? 'pointer' : 'not-allowed'
                   }}
                 >
-                  Save Attendance
+                  {isLoading ? 'Saving...' : 'Save Attendance'}
                 </Button>
                 
                 <Button
